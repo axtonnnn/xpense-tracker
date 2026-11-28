@@ -87,6 +87,17 @@ describe('categorize', () => {
     ['Gas bill', 'utilities', 'need'],
     ['Shell gas station', 'transport', 'need'],
     ['CVS pharmacy', 'health', 'need'],
+    // "Premium" alone used to win as insurance (a need), so these subscriptions were saved as needs.
+    ['YouTube Premium', 'subscriptions', 'want'],
+    ['Spotify Premium', 'subscriptions', 'want'],
+    ['Car insurance', 'insurance', 'need'],
+    ['Insurance premium', 'insurance', 'need'],
+    // "tickets" used to win as entertainment before travel was checked.
+    ['Airline tickets', 'travel', 'want'],
+    ['Flight tickets to Rome', 'travel', 'want'],
+    ['Flights', 'travel', 'want'],
+    ['Concert tickets', 'entertainment', 'want'],
+    ['Train tickets', 'transport', 'need'],
   ])('%s → %s (%s)', (text, category, necessity) => {
     expect(categorize(text)).toMatchObject({ category, necessity });
   });
