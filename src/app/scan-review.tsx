@@ -36,7 +36,7 @@ export default function ScanReview() {
   const settings = useSettings();
   const entrance = useEntrance(16);
   const [draft, setDraft] = useState<ReceiptDraft | null>(pending?.draft ?? null);
-  const [totalText, setTotalText] = useState(pending ? centsToInput(pending.draft.totalCents) : '');
+  const [totalText, setTotalText] = useState(pending ? centsToInput(pending.draft.totalCents, pending.draft.currency) : '');
   const [makeRecurring, setMakeRecurring] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -209,7 +209,7 @@ export default function ScanReview() {
                     </AppText>
                   ) : null}
                 </View>
-                <ItemPrice cents={it.totalCents} label={`${it.name} price`} onChange={(totalCents) => updateItem(it.key, { totalCents })} />
+                <ItemPrice cents={it.totalCents} currency={currency} label={`${it.name} price`} onChange={(totalCents) => updateItem(it.key, { totalCents })} />
                 <NeedWantToggle value={it.necessity} label={`${it.name}: need or want`} onChange={(necessity) => updateItem(it.key, { necessity })} />
                 <IconButton
                   icon="close"
@@ -297,8 +297,8 @@ function Row({ label, value, onPress }: { label: string; value: string; onPress:
 }
 
 /** Keeps the typed text (e.g. "4.") while editing, and reports cents whenever it parses. */
-function ItemPrice({ cents, label, onChange }: { cents: number; label: string; onChange: (cents: number) => void }) {
-  const [text, setText] = useState(centsToInput(cents));
+function ItemPrice({ cents, currency, label, onChange }: { cents: number; currency: string; label: string; onChange: (cents: number) => void }) {
+  const [text, setText] = useState(centsToInput(cents, currency));
   return (
     <TextInput
       value={text}

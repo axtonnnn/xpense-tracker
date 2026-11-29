@@ -87,8 +87,17 @@ export function formatAxis(cents: number, currency: string): string {
   return formatMoney(cents, currency, { compact: true });
 }
 
-/** Cents → editable string like "12.50" (no currency symbol). */
-export function centsToInput(cents: number): string {
+/**
+ * Cents → editable string like "12.50" (no currency symbol). With a currency, a whole amount is written in
+ * that currency's own decimals, so a yen field reads "1500", not "1500.00". An amount the currency's
+ * decimals can't hold exactly (¥1500.50 off a receipt) keeps two decimals, so saving it unchanged never
+ * changes it.
+ */
+export function centsToInput(cents: number, currency?: string): string {
+  if (currency) {
+    const digits = Math.min(2, currencyDigits(currency));
+    if (digits < 2 && cents % 10 ** (2 - digits) === 0) return (cents / 100).toFixed(digits);
+  }
   return (cents / 100).toFixed(2);
 }
 

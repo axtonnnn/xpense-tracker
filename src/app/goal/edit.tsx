@@ -39,9 +39,9 @@ function GoalForm({
   const toast = useToast();
   const [dialog, ask] = useConfirm();
   const [name, setName] = useState(state?.goal.name ?? '');
-  const [cost, setCost] = useState(state ? centsToInput(state.goal.target_cents) : '');
+  const [cost, setCost] = useState(state ? centsToInput(state.goal.target_cents, currency) : '');
   const [already, setAlready] = useState('');
-  const [monthly, setMonthly] = useState(setAside > 0 ? centsToInput(setAside) : '');
+  const [monthly, setMonthly] = useState(setAside > 0 ? centsToInput(setAside, currency) : '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const t = today();

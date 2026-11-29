@@ -47,7 +47,7 @@ function EntryForm({ data, custom, onDone }: { data: Data; custom: CustomCategor
   const toast = useToast();
   const [dialog, ask] = useConfirm();
   const { tx, receipt, items } = data;
-  const [amount, setAmount] = useState(centsToInput(tx.amount_cents));
+  const [amount, setAmount] = useState(centsToInput(tx.amount_cents, tx.currency));
   const [merchant, setMerchant] = useState(tx.merchant ?? '');
   const [category, setCategory] = useState(tx.category);
   const [necessity, setNecessity] = useState<Necessity>(tx.need_cents >= tx.want_cents ? 'need' : 'want');
