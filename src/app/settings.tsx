@@ -83,8 +83,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
   const [name, setName] = useState(settings.name || user.name || '');
   const [moreCurrencies, setMoreCurrencies] = useState(!SHOWN_CURRENCIES.includes(settings.currency));
   const [otherCode, setOtherCode] = useState(CURRENCIES.includes(settings.currency) ? '' : settings.currency);
-  const [income, setIncome] = useState(settings.monthlyIncomeCents ? centsToInput(settings.monthlyIncomeCents) : '');
-  const [setAside, setSetAside] = useState(settings.savingsGoalCents ? centsToInput(settings.savingsGoalCents) : '');
+  const [income, setIncome] = useState(settings.monthlyIncomeCents ? centsToInput(settings.monthlyIncomeCents, settings.currency) : '');
+  const [setAside, setSetAside] = useState(settings.savingsGoalCents ? centsToInput(settings.savingsGoalCents, settings.currency) : '');
   const [hours, setHours] = useState(String(settings.hoursPerWeek));
   const [busy, setBusy] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
