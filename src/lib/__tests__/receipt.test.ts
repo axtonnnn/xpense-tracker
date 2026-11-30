@@ -97,6 +97,27 @@ describe('transactionCategory', () => {
   });
 });
 
+describe('the draft category', () => {
+  it('starts as the category with the most money, so the Category row shows what will be saved', () => {
+    // The AI calls the document "shopping", but the money is mostly groceries.
+    const d = draftFromAI(
+      ai({
+        category: 'shopping',
+        items: [
+          { name: 'Milk', quantity: 1, total_price: 20, category: 'groceries', necessity: 'need', reason: '' },
+          { name: 'Mug', quantity: 1, total_price: 5, category: 'shopping', necessity: 'want', reason: '' },
+        ],
+      }),
+      ctx,
+    );
+    expect(d.category).toBe('groceries');
+  });
+
+  it("falls back to the document's category when there are no items", () => {
+    expect(draftFromAI(ai({ category: 'utilities', items: [], subtotal: null }), ctx).category).toBe('utilities');
+  });
+});
+
 describe('draftWarnings', () => {
   it('is quiet for a clean receipt', () => {
     expect(draftWarnings(draftFromAI(ai(), ctx))).toEqual([]);
