@@ -7,7 +7,7 @@ import { notifyChange } from './live';
 import { inTransaction } from './tx';
 import { deleteReceiptImage } from '@/lib/files';
 import type { ReceiptDraft } from '@/lib/receipt';
-import { splitTotal, transactionCategory } from '@/lib/receipt';
+import { splitTotal } from '@/lib/receipt';
 
 export type TxType = 'expense' | 'income';
 export type TxSource = 'manual' | 'scan' | 'recurring';
@@ -256,7 +256,7 @@ export async function saveScannedReceipt(
       draft.currency,
       draft.merchant || null,
       null, // the AI's remark (draft.notes) is shown while reviewing; the note field is the person's own
-      transactionCategory(draft),
+      draft.category, // shown and editable on the review screen; starts from the items' main category
       draft.date,
       receiptId,
       now,

@@ -67,7 +67,9 @@ export function draftFromAI(result: ReceiptResult, ctx: { currency: string; toda
     taxCents,
     tipCents,
     totalCents,
-    category: result.category,
+    // Start from the category the money says (what used to be applied only at save time), so the
+    // Category row shows what will be saved and the person's own pick is the one that sticks.
+    category: transactionCategory({ items, category: result.category }),
     necessity: result.necessity,
     items,
     confidence: result.confidence,
@@ -100,7 +102,10 @@ export function splitTotal(d: {
   return { need, want: d.totalCents - need };
 }
 
-/** The category with the most money on the receipt, falling back to the document's own category. */
+/**
+ * The category with the most money on the receipt, falling back to the document's own category.
+ * Used once, to pick the draft's starting category; after that the draft's category is the person's.
+ */
 export function transactionCategory(d: Pick<ReceiptDraft, 'items' | 'category'>): string {
   const byCat = new Map<string, number>();
   for (const it of d.items) byCat.set(it.category, (byCat.get(it.category) ?? 0) + it.totalCents);
