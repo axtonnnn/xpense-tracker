@@ -50,9 +50,10 @@ export function draftFromAI(result: ReceiptResult, ctx: { currency: string; toda
   const taxCents = nullableCents(result.tax);
   const tipCents = nullableCents(result.tip);
   const itemsSum = items.reduce((s, it) => s + it.totalCents, 0);
-  const totalCents =
-    nullableCents(result.total) ??
-    (subtotalCents !== null ? subtotalCents + (taxCents ?? 0) + (tipCents ?? 0) : itemsSum);
+  // No total read: rebuild it from the subtotal, or else the items, plus any tax and tip that were read.
+  // With no items either, leave it at 0 so the screen asks for the total instead of guessing it from tax.
+  const base = subtotalCents ?? (items.length > 0 ? itemsSum : null);
+  const totalCents = nullableCents(result.total) ?? (base !== null ? base + (taxCents ?? 0) + (tipCents ?? 0) : 0);
   const receiptCurrency = result.currency && /^[A-Za-z]{3}$/.test(result.currency) ? result.currency.toUpperCase() : null;
 
   return {

@@ -52,6 +52,20 @@ describe('draftFromAI', () => {
     expect(draftFromAI(ai({ total: null }), ctx).totalCents).toBe(3300);
     expect(draftFromAI(ai({ total: null, subtotal: null, tax: null }), ctx).totalCents).toBe(3000);
   });
+
+  it('keeps tax and tip in a total rebuilt from the items', () => {
+    // No total or subtotal read, but tax and tip were: they belong in what was paid.
+    const d = draftFromAI(ai({ total: null, subtotal: null, tax: 3, tip: 2 }), ctx);
+    expect(d.totalCents).toBe(3500);
+    // …and the items still add up, so no false "items don't add up" warning.
+    expect(draftWarnings(d)).toEqual([]);
+  });
+
+  it('asks for the total rather than using the tax alone when nothing else was read', () => {
+    const d = draftFromAI(ai({ total: null, subtotal: null, tax: 3, items: [] }), ctx);
+    expect(d.totalCents).toBe(0);
+    expect(draftWarnings(d)).toContain('no_total');
+  });
 });
 
 describe('splitTotal', () => {
