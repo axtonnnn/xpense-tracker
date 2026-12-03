@@ -17,6 +17,7 @@ import { addMonths, parseISODate, startOfMonth, today } from '@/lib/dates';
 import { arrivalMonth, monthName } from '@/lib/goal';
 import { localeRegion } from '@/lib/locale';
 import { CURRENCIES, currencySymbol, formatMoney, parseAmount } from '@/lib/money';
+import { payStepError } from '@/lib/onboarding';
 import { colors, motion } from '@/theme/tokens';
 
 function guessCurrency(): string {
@@ -69,6 +70,14 @@ export default function Onboarding() {
   const arrival = hasGoal && setAsideCents ? arrivalMonth({ today: t, target: targetCents, saved: 0, setAside: setAsideCents, depositedThisMonth: 0 }) : null;
 
   const finish = async () => {
+    setError(null);
+    // Without AI the pay page is the last one, so "Start" runs its checks instead of "Continue".
+    const payError = payStepError({ pay, setAside, monthlyCents });
+    if (payError) {
+      haptic('warning');
+      if (step !== 1) setStep(1);
+      return setError(payError);
+    }
     setSaving(true);
     try {
       const h = Number(hours);
@@ -97,17 +106,10 @@ export default function Onboarding() {
       return setError('Write what it costs, or leave both empty for now.');
     }
     if (step === 1) {
-      if (pay && (payCents === null || payCents < 0)) {
+      const payError = payStepError({ pay, setAside, monthlyCents });
+      if (payError) {
         haptic('warning');
-        return setError('Write your pay as a number, or leave it empty for now.');
-      }
-      if (setAsideCents !== null && setAsideCents < 0) {
-        haptic('warning');
-        return setError('Write what you’ll set aside as zero or more, or leave it empty for now.');
-      }
-      if (setAsideCents !== null && monthlyCents !== null && setAsideCents > monthlyCents) {
-        haptic('warning');
-        return setError('That’s more than you earn in a month.');
+        return setError(payError);
       }
     }
     haptic('light');
