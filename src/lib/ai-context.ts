@@ -1,7 +1,7 @@
 // What the AI is told about this month: plain numbers only (no entries, shops or notes).
 import type { BudgetContext, ReviewRequest } from '../../shared/schemas';
-import { categoryBreakdown, hourlyRateCents, totals, type MoneyTx, type SafeToSpend } from './budget';
-import { addMonths, endOfMonth, monthKey, startOfMonth } from './dates';
+import { categoryBreakdown, comparePeriods, hourlyRateCents, totals, type MoneyTx, type SafeToSpend } from './budget';
+import { endOfMonth, monthKey, startOfMonth } from './dates';
 import { fromCents } from './money';
 
 type SettingsLike = { monthlyIncomeCents: number; savingsGoalCents: number; hoursPerWeek: number; savingFor: string; currency: string };
@@ -26,13 +26,15 @@ export function budgetContext(input: { safe: SafeToSpend; txs: MoneyTx[]; today:
   };
 }
 
-/** The monthly review's request: this month's totals by category, and last month's needs and wants. */
+/**
+ * The monthly review's request: this month's totals by category, and last month's needs and wants
+ * over the same stretch (Dec 1–5 vs Nov 1–5), so a half-finished month isn't measured against a whole one.
+ */
 export function reviewRequest(input: { txs: MoneyTx[]; today: string; settings: SettingsLike; goal: GoalLike }): ReviewRequest {
   const { txs, today, settings } = input;
   const start = startOfMonth(today);
-  const prevStart = addMonths(start, -1, 1);
   const cur = totals(txs, start, endOfMonth(today));
-  const prev = totals(txs, prevStart, endOfMonth(prevStart));
+  const prev = comparePeriods(txs, 'month', today).previous;
   return {
     month: monthKey(today),
     currency: settings.currency,
