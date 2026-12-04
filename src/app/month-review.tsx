@@ -14,7 +14,7 @@ import { reviewRequest } from '@/lib/ai-context';
 import { answerCache } from '@/lib/answer-cache';
 import { ApiError, monthlyReview, NeedsProError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { pctChange, totals } from '@/lib/budget';
+import { comparePeriods, pctChange, totals } from '@/lib/budget';
 import { PAYMENTS } from '@/lib/config';
 import { addMonths, endOfMonth, parseISODate, startOfMonth, today } from '@/lib/dates';
 import { formatFigure } from '@/lib/money';
@@ -70,7 +70,8 @@ export default function MonthReview() {
   const month = parseISODate(t).toLocaleDateString(undefined, { month: 'long' });
   const prevName = parseISODate(prevStart).toLocaleDateString(undefined, { month: 'short' });
   const cur = txs ? totals(txs, monthStart, endOfMonth(t)) : null;
-  const prev = txs ? totals(txs, prevStart, endOfMonth(prevStart)) : null;
+  // The same stretch of last month (Nov 1–5 on Dec 5), like the dashboard's comparison.
+  const prev = txs ? comparePeriods(txs, 'month', t).previous : null;
   const income = cur && settings ? Math.max(cur.income, settings.monthlyIncomeCents) : 0;
   const kept = cur ? income - cur.spent : 0;
   const currency = settings?.currency ?? 'USD';
