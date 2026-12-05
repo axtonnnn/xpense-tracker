@@ -255,6 +255,15 @@ export function hoursOfWork(priceCents: number, hourlyCents: number | null): num
   return priceCents / hourlyCents;
 }
 
+/**
+ * "Should I buy this?": what's left of what's safe to spend after the purchase, or how far over it goes.
+ * Always a plain amount, so the screen reads "$20 over what's safe", not "-$20 over what's safe".
+ */
+export function afterPurchase(roomCents: number, priceCents: number): { cents: number; over: boolean } {
+  const left = roomCents - priceCents;
+  return { cents: Math.abs(left), over: left < 0 };
+}
+
 /** Pay still expected in each bucket from repeating income (after today), for the chart's dashed rings. */
 export function plannedIncome(buckets: Bucket[], rules: (RecurringRule & { type: 'expense' | 'income' })[], today: string): number[] {
   return buckets.map((b) => {

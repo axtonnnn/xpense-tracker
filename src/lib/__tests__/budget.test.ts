@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  afterPurchase,
   categoryBreakdown,
   comparePeriods,
   pctChange,
@@ -176,6 +177,19 @@ describe('hours of work', () => {
     expect(hoursOfWork(5000, rate)).toBe(2.5);
     expect(hoursOfWork(5000, null)).toBeNull();
     expect(hourlyRateCents(0, 40)).toBeNull();
+  });
+});
+
+describe('afterPurchase', () => {
+  it('says what is left when the price fits', () => {
+    expect(afterPurchase(10000, 3000)).toEqual({ cents: 7000, over: false });
+    expect(afterPurchase(5000, 5000)).toEqual({ cents: 0, over: false });
+  });
+
+  it('gives how far over as a plain amount, never a minus figure', () => {
+    // $80 safe, $100 price: "$20 over what's safe", not "-$20 over what's safe".
+    expect(afterPurchase(8000, 10000)).toEqual({ cents: 2000, over: true });
+    expect(afterPurchase(0, 4500)).toEqual({ cents: 4500, over: true });
   });
 });
 

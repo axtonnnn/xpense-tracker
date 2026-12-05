@@ -16,7 +16,7 @@ import { budgetContext } from '@/lib/ai-context';
 import { answerCache } from '@/lib/answer-cache';
 import { ApiError, checkPurchase, NeedsProError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { hourlyRateCents, hoursOfWork, safeToSpend } from '@/lib/budget';
+import { afterPurchase, hourlyRateCents, hoursOfWork, safeToSpend } from '@/lib/budget';
 import { PAYMENTS } from '@/lib/config';
 import { endOfMonth, parseISODate, startOfMonth, today } from '@/lib/dates';
 import { movesBetween } from '@/lib/goal';
@@ -111,6 +111,7 @@ export default function BuyCheck() {
   const hours = asked ? hoursOfWork(asked.cents, hourly) : null;
   const room = safe && safe.status !== 'unset' ? Math.max(0, safe.amount) : null;
   const share = asked && room ? Math.round((asked.cents / room) * 100) : null;
+  const after = asked && room !== null ? afterPurchase(room, asked.cents) : null;
   const month = parseISODate(t).toLocaleDateString(undefined, { month: 'long' });
 
   return (
@@ -172,8 +173,8 @@ export default function BuyCheck() {
             {share !== null && (
               <Figure value={<>{share}%</>} label={<>of what’s safe to spend</>} />
             )}
-            {room !== null && (
-              <Figure value={<>{formatMoney(room - asked.cents, currency, { compact: true })}</>} label={<>{room - asked.cents >= 0 ? 'left after it' : 'over what’s safe'}</>} />
+            {after && (
+              <Figure value={<>{formatMoney(after.cents, currency, { compact: true })}</>} label={<>{after.over ? 'over what’s safe' : 'left after it'}</>} />
             )}
           </Appear>
 
