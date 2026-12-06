@@ -335,7 +335,7 @@ function Repeats({ recurring, currency }: { recurring?: Recurring[]; currency: s
                       requirePro('unlimited_recurring');
                       return;
                     }
-                    await setRecurringActive(db, r.id, on);
+                    await setRecurringActive(db, r.id, on, currency);
                   }}
                   label={`${r.label} repeats`}
                 />
