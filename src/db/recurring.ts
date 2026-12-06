@@ -65,7 +65,11 @@ export async function addRecurring(
   return id;
 }
 
-export async function setRecurringActive(db: SQLiteDatabase, id: string, active: boolean, today = todayISO()): Promise<void> {
+/**
+ * Pauses or resumes a repeat. A resumed repeat that is due today is booked right away, as a new one is,
+ * rather than when the app next comes back to the front (until then, what's safe to spend left it out).
+ */
+export async function setRecurringActive(db: SQLiteDatabase, id: string, active: boolean, currency: string, today = todayISO()): Promise<void> {
   await inTransaction(db, async () => {
     const rule = await db.getFirstAsync<Recurring>('SELECT * FROM recurring WHERE id = ?', id);
     if (!rule) return;
@@ -80,6 +84,7 @@ export async function setRecurringActive(db: SQLiteDatabase, id: string, active:
     );
   });
   notifyChange();
+  if (active) await applyDueRecurring(db, today, currency);
 }
 
 export async function deleteRecurring(db: SQLiteDatabase, id: string): Promise<void> {
