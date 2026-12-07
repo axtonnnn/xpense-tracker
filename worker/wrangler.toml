@@ -23,7 +23,7 @@ fallthrough = true
 OWNER_NAME = "REPLACE with your name or company"
 CONTACT_EMAIL = "REPLACE with your support email"
 GOVERNING_LAW = "REPLACE with your country or state, e.g. the State of California, USA"
-LAST_UPDATED = "REPLACE with the date you publish, e.g. 1 November 2026"
+LAST_UPDATED = "7 December 2026"
 # Optional: once the app is live, its store links add download buttons to the home page.
 APP_STORE_URL = ""
 PLAY_STORE_URL = ""
@@ -50,7 +50,7 @@ PRO_MONTHLY_REVIEWS = "30"
 # Create with: npx wrangler kv namespace create USAGE  — then paste the id here.
 [[kv_namespaces]]
 binding = "USAGE"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "f720a5d5af1f4468a22d000116d1bc5c"
 
 # Burst protection: at most 10 AI requests per account per minute. (If a deploy says rate limiting isn't
 # available on your plan, delete this block: the monthly limits still apply.)
