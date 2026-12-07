@@ -38,6 +38,7 @@ import { AI_FEATURES, FREE_TRIAL_SCANS, PAYMENTS } from '@/lib/config';
 import { addDays, dayHeading, endOfMonth, formatDay, ordinal, parseISODate, startOfMonth, today } from '@/lib/dates';
 import { checkinDue, movesBetween } from '@/lib/goal';
 import { formatFigure, formatMoney } from '@/lib/money';
+import { recentDays } from '@/lib/recent';
 import { usePro, useRequirePro } from '@/lib/pro';
 import { colors, motion, useWide } from '@/theme/tokens';
 
@@ -587,22 +588,15 @@ function WhereItWent({ index, txs, range, settings }: { index: string; txs: Tx[]
 function Recent({ index, txs, settings }: { index: string; txs: Tx[]; settings: Settings }) {
   const t = today();
   const entrance = useEntrance();
-  const recent = txs.filter((x) => x.occurred_on <= t).slice(0, 5);
-  const days: { day: string; items: Tx[] }[] = [];
-  for (const x of recent) {
-    const last = days[days.length - 1];
-    if (last?.day === x.occurred_on) last.items.push(x);
-    else days.push({ day: x.occurred_on, items: [x] });
-  }
+  const days = recentDays(txs, t);
   let row = 0;
   return (
     <View>
       <SectionHeader index={index} title="Recent" action={{ label: 'See all', onPress: () => router.navigate('/history') }} />
       {days.map((d) => {
-        const total = d.items.reduce((s, x) => s + (x.type === 'income' ? x.amount_cents : -x.amount_cents), 0);
         return (
           <View key={d.day}>
-            <DayHeader label={dayHeading(d.day, t)} total={total} currency={settings.currency} />
+            <DayHeader label={dayHeading(d.day, t)} total={d.total} currency={settings.currency} />
             <View style={{ marginTop: 4 }}>
               {d.items.map((x) => (
                 <TxRow
