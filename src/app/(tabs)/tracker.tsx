@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CategoryChips, CategorySheet } from '@/components/CategorySheet';
@@ -32,6 +32,7 @@ import { categoryInfo, defaultNecessity } from '@/lib/categories';
 import { formatDay, isValidISODate, today } from '@/lib/dates';
 import { guessFromMerchant, type Picked } from '@/lib/guess';
 import { currencySymbol, formatFigure, formatMoney, parseAmount } from '@/lib/money';
+import { oneAtATime } from '@/lib/once';
 import { usePro, useRequirePro } from '@/lib/pro';
 import { CADENCE_LABEL, type Cadence } from '@/lib/recurring';
 import { colors, useWide } from '@/theme/tokens';
@@ -115,7 +116,10 @@ export default function Tracker() {
     if (type === 'expense') setNecessity(nec ?? defaultNecessity(id, custom));
   };
 
-  const save = async () => {
+  // One save at a time: a quick double tap must not add the same money twice.
+  const guard = useRef(oneAtATime()).current;
+  const save = () => guard.run(saveOnce);
+  const saveOnce = async () => {
     setError(null);
     if (!cents || cents <= 0) {
       haptic('warning');

@@ -1,7 +1,7 @@
 // The savings goal on the dashboard, the add / take-out sheet, and the new-month check-in.
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { dayLabel, DateSheet } from './DateSheet';
@@ -15,6 +15,7 @@ import { setSettings } from '@/db/settings';
 import { endOfMonth, parseISODate, startOfMonth, today } from '@/lib/dates';
 import { arrivalMonth, extraFor, goalPercent, movesBetween, monthName, shownSaved, type Checkin } from '@/lib/goal';
 import { currencySymbol, formatMoney, parseAmount } from '@/lib/money';
+import { oneAtATime } from '@/lib/once';
 import { colors, useWide } from '@/theme/tokens';
 
 /** "A laptop" → { saving: "a laptop", fund: "laptop fund" }; "iPhone 17" keeps its capitals. */
@@ -216,7 +217,10 @@ export function MoneySheet({
             ? `${formatMoney(extra, currency)} comes out of what’s safe to spend in ${month}.`
             : `${formatMoney(extra, currency)} more than ${month}’s set-aside comes out of what’s safe to spend.`;
 
-  const save = async () => {
+  // One save at a time: a quick double tap must not add the same money twice.
+  const guard = useRef(oneAtATime()).current;
+  const save = () => guard.run(saveOnce);
+  const saveOnce = async () => {
     setError(null);
     if (cents <= 0) {
       haptic('warning');

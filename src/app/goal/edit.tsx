@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Appear } from '@/components/motion';
@@ -12,6 +12,7 @@ import { setSettings, useSettings } from '@/db/settings';
 import { endOfMonth, startOfMonth, today } from '@/lib/dates';
 import { arrivalMonth, monthName, movesBetween } from '@/lib/goal';
 import { centsToInput, currencySymbol, formatMoney, parseAmount, parseOptionalAmount } from '@/lib/money';
+import { oneAtATime } from '@/lib/once';
 import { colors } from '@/theme/tokens';
 
 /** Start a savings goal, or change the one you have: what it is, what it costs, and the monthly set-aside. */
@@ -54,7 +55,10 @@ function GoalForm({
   const thisMonth = state ? movesBetween(state.deposits, startOfMonth(t), endOfMonth(t)).deposits : 0;
   const arrival = target && target > 0 && per !== null && per > 0 ? arrivalMonth({ today: t, target, saved, setAside: per, depositedThisMonth: thisMonth }) : null;
 
-  const save = async () => {
+  // One save at a time: a quick double tap must not start the goal twice or go back two screens.
+  const guard = useRef(oneAtATime()).current;
+  const save = () => guard.run(saveOnce);
+  const saveOnce = async () => {
     setError(null);
     if (!name.trim()) {
       haptic('warning');
