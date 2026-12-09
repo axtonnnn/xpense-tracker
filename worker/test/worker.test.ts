@@ -143,6 +143,25 @@ describe('free trial', () => {
     expect(ai.scanReceipt).toHaveBeenCalledTimes(3);
   });
 
+  it('counts every scan when several run at the same time', async () => {
+    // Scans take a while, so all three start before the first one finishes and is counted.
+    const finish: (() => void)[] = [];
+    const scanReceipt = vi.fn(() => new Promise<ReceiptResult>((resolve) => finish.push(() => resolve(receipt))));
+    const { handle, env, kv } = setup({ ai: { scanReceipt } });
+    const responses = [1, 2, 3].map(() => handle(post('/v1/scan', scanBody), env).then(read));
+    await vi.waitFor(() => expect(finish).toHaveLength(3));
+    const left: number[] = [];
+    for (const [i, done] of finish.entries()) {
+      done();
+      left.push((await responses[i]).trial_remaining);
+    }
+    expect(left).toEqual([2, 1, 0]);
+    expect(kv.store.get(`trial:${USER}`)).toBe('3');
+    const blocked = await handle(post('/v1/scan', scanBody), env);
+    expect(blocked.status).toBe(402);
+    expect((await read(blocked)).error.code).toBe('trial_used');
+  });
+
   it('does not use up the trial when the AI fails', async () => {
     const { handle, env, kv } = setup({
       ai: { scanReceipt: vi.fn(async () => Promise.reject(new AIError(422, 'ai_declined', 'Nope'))) },
