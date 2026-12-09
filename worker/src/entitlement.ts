@@ -179,7 +179,10 @@ export async function recordUsage(
   const put = (key: string, value: string, options?: { expirationTtl?: number }) =>
     env.USAGE.put(key, value, options).catch((e) => console.error('[usage] counter not saved', e));
   if (access.plan === 'trial') {
-    const used = access.trialUsed + 1;
+    // Read the counter again rather than trusting the count from checkAccess: a scan takes a while, so
+    // another one may have finished (and been counted) since this one started. KV has no atomic
+    // increment, so a few overlapping scans can still get in, but every one of them is counted.
+    const used = (await readCount(env, trialKey(userId))) + 1;
     await put(trialKey(userId), String(used));
     return { trialRemaining: Math.max(0, trialLimit(env) - used) };
   }
