@@ -1,6 +1,6 @@
 // Turns entries into the CSV export. Pure, so it can be unit-tested (__tests__/csv.test.ts).
 import type { Tx } from '@/db/transactions';
-import { fromCents } from './money';
+import { currencyDigits } from './money';
 
 const COLUMNS = ['date', 'type', 'amount', 'needs', 'wants', 'currency', 'category', 'merchant', 'note', 'source'] as const;
 
@@ -15,14 +15,23 @@ function cell(v: string | number | null): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+// Excel reads a CSV without a byte-order mark as the computer's old code page, so "Café" opens as "CafÃ©"
+// and "€" as "â‚¬". The mark tells it the file is UTF-8; Numbers and Google Sheets skip it.
+const BOM = '\uFEFF';
+
+/** Plain figure in the currency's own decimals: "12.50" for USD, "1500" for JPY (no grouping, no symbol). */
+function amount(cents: number, currency: string): string {
+  return (cents / 100).toFixed(currencyDigits(currency));
+}
+
 export function toCSV(txs: Tx[]): string {
   const rows = txs.map((t) =>
     [
       t.occurred_on,
       t.type,
-      fromCents(t.amount_cents).toFixed(2),
-      fromCents(t.need_cents).toFixed(2),
-      fromCents(t.want_cents).toFixed(2),
+      amount(t.amount_cents, t.currency),
+      amount(t.need_cents, t.currency),
+      amount(t.want_cents, t.currency),
       t.currency,
       t.category.replace(/^custom:/, ''),
       t.merchant,
@@ -32,5 +41,5 @@ export function toCSV(txs: Tx[]): string {
       .map(cell)
       .join(','),
   );
-  return [COLUMNS.join(','), ...rows].join('\n');
+  return BOM + [COLUMNS.join(','), ...rows].join('\n');
 }

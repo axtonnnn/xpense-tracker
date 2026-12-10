@@ -27,8 +27,26 @@ const row = (over: Partial<Tx>) => toCSV([tx(over)]).split('\n').slice(1).join('
 describe('toCSV', () => {
   it('writes a header and one line per entry', () => {
     expect(toCSV([tx()])).toBe(
-      'date,type,amount,needs,wants,currency,category,merchant,note,source\n2026-10-31,expense,12.50,12.50,0.00,USD,groceries,Corner Shop,,manual',
+      '\uFEFFdate,type,amount,needs,wants,currency,category,merchant,note,source\n2026-10-31,expense,12.50,12.50,0.00,USD,groceries,Corner Shop,,manual',
     );
+  });
+
+  it('starts with a UTF-8 byte-order mark so Excel keeps accents and symbols', () => {
+    const out = toCSV([tx({ merchant: 'Café Señor', note: '€5 off' })]);
+    expect(out.charCodeAt(0)).toBe(0xfeff);
+    expect(out.slice(1).startsWith('date,type,')).toBe(true);
+    expect(out).toContain(',Café Señor,€5 off,');
+  });
+
+  it('writes amounts in the currency\'s own decimals', () => {
+    expect(row({ currency: 'JPY', amount_cents: 150000, need_cents: 100000, want_cents: 50000 })).toBe(
+      '2026-10-31,expense,1500,1000,500,JPY,groceries,Corner Shop,,manual',
+    );
+    expect(row({ currency: 'EUR', amount_cents: 1999, need_cents: 0, want_cents: 1999 })).toContain(',19.99,0.00,19.99,EUR,');
+  });
+
+  it('writes the header alone when there are no entries', () => {
+    expect(toCSV([])).toBe('\uFEFFdate,type,amount,needs,wants,currency,category,merchant,note,source');
   });
 
   it('drops the prefix of a custom category', () => {
