@@ -63,8 +63,17 @@ export function diffDays(fromIso: string, toIso: string): number {
   return Math.round((parseISODate(toIso).getTime() - parseISODate(fromIso).getTime()) / 86_400_000);
 }
 
-export function formatDay(iso: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }): string {
-  return parseISODate(iso).toLocaleDateString(undefined, opts);
+/**
+ * A day as words ("Tue, Dec 12"). A day from an earlier year also gets its year ("Tue, Dec 12, 2025"), so an
+ * old entry or goal start never reads as this year's. Labels without a month ("Tuesday") stay as they are.
+ */
+export function formatDay(
+  iso: string,
+  opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' },
+  now = today(),
+): string {
+  const earlierYear = opts.month !== undefined && opts.year === undefined && iso.slice(0, 4) < now.slice(0, 4);
+  return parseISODate(iso).toLocaleDateString(undefined, earlierYear ? { ...opts, year: 'numeric' } : opts);
 }
 
 export function formatMonth(iso: string): string {
