@@ -20,6 +20,7 @@ import { useAuth, useUser } from '@/lib/auth';
 import { AI_FEATURES, PAYMENTS, PRIVACY_URL, PRO_MONTHLY_SCANS, SUPPORT_URL, TERMS_URL } from '@/lib/config';
 import { today } from '@/lib/dates';
 import { shareCSV } from '@/lib/export';
+import { MAX_HOURS_PER_WEEK, parseHoursPerWeek } from '@/lib/hours';
 import { centsToInput, CURRENCIES, currencySymbol, formatMoney, parseOptionalAmount } from '@/lib/money';
 import { usePro, useRequirePro } from '@/lib/pro';
 import { loadSampleData } from '@/lib/sample-data';
@@ -115,6 +116,19 @@ function SettingsForm({ settings }: { settings: Settings }) {
     }
     setFieldError(null);
     saveMoney({ [key]: cents });
+  };
+
+  // Same for hours: a typo, 0 or 120 used to save 40 or 100 while the field still showed what was typed.
+  const [hoursError, setHoursError] = useState<string | null>(null);
+  const saveHours = () => {
+    const h = parseHoursPerWeek(hours);
+    if (h === null) {
+      haptic('warning');
+      return setHoursError(`Write the hours you work in a week, above 0 and up to ${MAX_HOURS_PER_WEEK}. Nothing was changed.`);
+    }
+    setHoursError(null);
+    setHours(String(h));
+    if (h !== settings.hoursPerWeek) saveMoney({ hours_per_week: h });
   };
 
   const pickCurrency = (code: string) => {
@@ -330,10 +344,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
           label="Hours you work in a week"
           value={hours}
           onChangeText={setHours}
-          onBlur={() => {
-            const h = Number(hours);
-            saveMoney({ hours_per_week: Number.isFinite(h) && h > 0 ? Math.min(h, 100) : 40 });
-          }}
+          onBlur={saveHours}
+          error={hoursError}
           keyboardType="number-pad"
           inputMode="numeric"
           hint="Shows prices as hours of your work. Changes save on their own."
