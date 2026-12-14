@@ -16,6 +16,27 @@ export function localeRegion(tag: string): string | null {
   return region ? region.toUpperCase() : null;
 }
 
+// Every country that pays in euros: the euro area (Croatia since 2023, Bulgaria since 2026), and the
+// countries that use it without being members.
+const EURO_REGIONS = [
+  'AT', 'BE', 'BG', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK',
+  'AD', 'MC', 'ME', 'SM', 'VA', 'XK',
+];
+
+const REGION_CURRENCY: Record<string, string> = {
+  US: 'USD', GB: 'GBP', CA: 'CAD', AU: 'AUD', IN: 'INR', JP: 'JPY', MX: 'MXN', BR: 'BRL', NG: 'NGN', ZA: 'ZAR', PH: 'PHP',
+  ...Object.fromEntries(EURO_REGIONS.map((r) => [r, 'EUR'])),
+};
+
+/**
+ * The currency onboarding starts on for a locale tag: "de-AT" → EUR, "en-GB" → GBP, USD when unsure.
+ * A tag with no region ("de") falls back to its language, as it always has.
+ */
+export function currencyForLocale(tag: string): string {
+  const region = localeRegion(tag) ?? tag.split(/[-_]/)[0]?.toUpperCase();
+  return (region && REGION_CURRENCY[region]) || 'USD';
+}
+
 /** The phone's locale, short enough for the AI request (it allows 35 characters). */
 export function requestLocale(tag: string | undefined): string {
   const base = baseLocale(tag ?? '');
