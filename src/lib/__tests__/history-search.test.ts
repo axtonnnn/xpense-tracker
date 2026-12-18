@@ -39,6 +39,30 @@ describe('matchesEntry', () => {
     expect(matchesEntry(entry(), 'all', 'cinema', 'Groceries')).toBe(false);
   });
 
+  it('finds accented names typed without the accent, and the other way round', () => {
+    expect(matchesEntry(entry({ merchant: 'Café Noir' }), 'all', 'cafe', 'Eating out')).toBe(true);
+    expect(matchesEntry(entry({ merchant: 'Cafe Noir' }), 'all', 'café', 'Eating out')).toBe(true);
+    // The same é stored as a letter plus a separate accent mark.
+    expect(matchesEntry(entry({ merchant: 'Cafe\u0301 Noir' }), 'all', 'café', 'Eating out')).toBe(true);
+    expect(matchesEntry(entry({ note: 'cumpleaños' }), 'all', 'cumpleanos', 'Gifts')).toBe(true);
+    expect(matchesEntry(entry({ merchant: 'Café Noir' }), 'all', 'cafeteria', 'Eating out')).toBe(false);
+  });
+
+  it('treats the curly apostrophe a phone types like the straight one on a receipt', () => {
+    expect(matchesEntry(entry({ merchant: "Trader Joe's" }), 'all', 'joe’s', 'Groceries')).toBe(true);
+    expect(matchesEntry(entry({ merchant: 'Trader Joe’s' }), 'all', "joe's", 'Groceries')).toBe(true);
+  });
+
+  it('finds an amount with its sign, as the list shows it, or with a decimal comma', () => {
+    const shown = formatFigure(-148392, 'USD', { sign: true }); // "−1,483.92", with a true minus
+    expect(matchesEntry(entry(), 'all', shown, 'Groceries')).toBe(true);
+    expect(matchesEntry(entry(), 'all', shown.replace('−', '-'), 'Groceries')).toBe(true);
+    expect(matchesEntry(entry(), 'all', '1483,92', 'Groceries')).toBe(true);
+    const pay = entry({ type: 'income', need_cents: 0 });
+    expect(matchesEntry(pay, 'all', formatFigure(148392, 'USD', { sign: true }), 'Paycheck')).toBe(true);
+    expect(matchesEntry(pay, 'all', shown, 'Paycheck')).toBe(false);
+  });
+
   it('applies the filter chips before the search', () => {
     expect(matchesEntry(entry(), 'income', '', 'Groceries')).toBe(false);
     expect(matchesEntry(entry(), 'need', '', 'Groceries')).toBe(true);
