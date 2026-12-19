@@ -7,7 +7,8 @@ import { Platform } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 
 import { PREVIEW_ACCOUNT } from './config';
-import { supabase } from './supabase';
+import { savedSession, signOutHere } from './session';
+import { SESSION_KEY, supabase } from './supabase';
 
 export type AuthUser = {
   id: string;
@@ -72,8 +73,11 @@ function previewRemembered(): boolean {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<AuthState['status']>(() => (supabase ? 'loading' : previewRemembered() ? 'signed-in' : 'signed-out'));
-  const [user, setUser] = useState<AuthUser | null>(() => (!supabase && previewRemembered() ? PREVIEW_USER : null));
+  // Someone signed in on this device goes straight in: renewing their session can wait for a connection.
+  const [user, setUser] = useState<AuthUser | null>(() =>
+    supabase ? toUser(savedSession(globalThis.localStorage, SESSION_KEY)) : previewRemembered() ? PREVIEW_USER : null,
+  );
+  const [status, setStatus] = useState<AuthState['status']>(() => (user ? 'signed-in' : supabase ? 'loading' : 'signed-out'));
   const [appleAvailable, setAppleAvailable] = useState(false);
 
   useEffect(() => {
@@ -83,7 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supabase) return;
     const apply = (session: Session | null) => {
-      const next = toUser(session);
+      // No session while one is still saved here means it couldn't be renewed (offline), not signed out.
+      const next = toUser(session ?? savedSession(globalThis.localStorage, SESSION_KEY));
       // Keep the same object while the account doesn't change, so token refreshes don't re-render the app.
       setUser((cur) => (cur && next && cur.id === next.id && cur.name === next.name && cur.email === next.email ? cur : next));
       setStatus(next ? 'signed-in' : 'signed-out');
@@ -150,7 +155,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (supabase) {
-      await supabase.auth.signOut();
+      await signOutHere(supabase.auth, globalThis.localStorage, SESSION_KEY);
+      setUser(null);
+      setStatus('signed-out');
       return;
     }
     try {
