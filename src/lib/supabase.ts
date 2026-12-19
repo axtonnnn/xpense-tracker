@@ -6,11 +6,15 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 import { ACCOUNTS_READY, SUPABASE_KEY, SUPABASE_URL } from './config';
+import { sessionKeyFor } from './session';
+
+export const SESSION_KEY = ACCOUNTS_READY ? sessionKeyFor(SUPABASE_URL) : '';
 
 export const supabase: SupabaseClient | null = ACCOUNTS_READY
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: {
         storage: globalThis.localStorage,
+        storageKey: SESSION_KEY,
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: false,
