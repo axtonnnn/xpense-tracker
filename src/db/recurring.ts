@@ -133,7 +133,9 @@ export async function applyDueRecurring(db: SQLiteDatabase, today: string, curre
           false,
         );
       }
-      await db.runAsync('UPDATE recurring SET next_on = ?, updated_at = ?, dirty = 1 WHERE id = ?', nextOn, nowISO(), rule.id);
+      // Booking isn't an edit, so updated_at stays: stamped as one, it would beat (and undo) a pause or a
+      // deletion made on another device that this one hasn't heard of yet. Sync carries next_on on its own.
+      await db.runAsync('UPDATE recurring SET next_on = ?, dirty = 1 WHERE id = ?', nextOn, rule.id);
       booked += dates.length;
     }
   });
