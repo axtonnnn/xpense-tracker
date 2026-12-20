@@ -4,7 +4,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 import { addDeposit, createGoal, deleteGoal, getActiveGoal, listDeposits } from '../goals';
 import { migrate } from '../migrate';
-import { applyDueRecurring, addRecurring } from '../recurring';
+import { addRecurring, applyDueRecurring, deleteRecurring, listRecurring, setRecurringActive } from '../recurring';
 import { getSettings, setSettings } from '../settings';
 import { syncOnce, pendingChanges, type Remote, type RemoteRecord } from '../sync';
 import { deleteAllData, deleteTransaction, getTransaction, insertTransaction, listBetween, saveScannedReceipt, updateTransaction } from '../transactions';
@@ -181,6 +181,66 @@ describe('sync between two devices', () => {
     await syncOnce(ipad, remote);
     await syncOnce(phone, remote);
     for (const db of [phone, ipad]) expect((await listBetween(db, '2026-10-23', '2026-10-23')).map((t) => t.amount_cents)).toEqual([120000]);
+  });
+
+  describe('a repeat changed on one device while the other books it before syncing', () => {
+    /** A weekly repeat from Oct 2, known to both devices, with everything up to the 18th booked and synced. */
+    async function weeklyOnBoth() {
+      const { remote, rows } = fakeServer();
+      const phone = await device();
+      const ipad = await device();
+      const id = await addRecurring(phone, { type: 'expense', label: 'Gym', amountCents: 2500, category: 'health', necessity: 'want', cadence: 'weekly', startOn: '2026-10-02' });
+      await applyDueRecurring(phone, '2026-10-18', 'USD');
+      await syncOnce(phone, remote);
+      await syncOnce(ipad, remote);
+      await tick();
+      return { remote, rows, phone, ipad, id };
+    }
+
+    it('stays paused', async () => {
+      const { remote, phone, ipad, id } = await weeklyOnBoth();
+      await setRecurringActive(phone, id, false, '2026-10-20');
+      await syncOnce(phone, remote);
+      // The iPad comes back later and books the 23rd before its sync has heard of the pause.
+      await tick();
+      await applyDueRecurring(ipad, '2026-10-25', 'USD');
+      await syncOnce(ipad, remote);
+      await syncOnce(phone, remote);
+      await syncOnce(ipad, remote);
+      for (const db of [phone, ipad]) expect((await listRecurring(db)).map((r) => [r.active, r.next_on])).toEqual([[0, '2026-10-30']]);
+    });
+
+    it('stays deleted', async () => {
+      const { remote, phone, ipad, id } = await weeklyOnBoth();
+      await deleteRecurring(phone, id);
+      await syncOnce(phone, remote);
+      await tick();
+      await applyDueRecurring(ipad, '2026-10-25', 'USD');
+      await syncOnce(ipad, remote);
+      await syncOnce(phone, remote);
+      for (const db of [phone, ipad]) expect(await listRecurring(db)).toEqual([]);
+    });
+
+    it('still tells other devices how far it is booked, so a new one does not rebook a deleted entry', async () => {
+      const { remote, rows, phone, ipad, id } = await weeklyOnBoth();
+      await applyDueRecurring(phone, '2026-10-25', 'USD');
+      await syncOnce(phone, remote);
+      expect(rows.get(`recurring:${id}`)?.data?.next_on).toBe('2026-10-30');
+      await syncOnce(ipad, remote);
+      expect((await listRecurring(ipad))[0].next_on).toBe('2026-10-30');
+
+      await tick();
+      await deleteTransaction(phone, `${id}:2026-10-23`);
+      await syncOnce(phone, remote);
+      const mac = await device();
+      await syncOnce(mac, remote);
+      await applyDueRecurring(mac, '2026-10-25', 'USD');
+      expect((await listBetween(mac, '2026-10-01', '2026-10-31')).map((t) => t.occurred_on)).toEqual(['2026-10-16', '2026-10-09', '2026-10-02']);
+      for (const db of [phone, ipad, mac]) {
+        await syncOnce(db, remote);
+        expect(await pendingChanges(db)).toBe(0);
+      }
+    });
   });
 
   it('does not bring back an entry deleted here but not yet uploaded', async () => {

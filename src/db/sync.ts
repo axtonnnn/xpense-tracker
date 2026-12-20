@@ -115,11 +115,26 @@ async function isUntouchedBooking(db: SQLiteDatabase, r: RemoteRecord): Promise<
   return !!row && row.source === 'recurring' && row.created_at === row.updated_at;
 }
 
+/**
+ * How far a repeat is booked only ever moves forward, and moves without counting as an edit (see
+ * applyDueRecurring). So whichever copy of the repeat wins, the later next_on is kept, and sent up if it's ours.
+ */
+async function keepLaterNextOn(db: SQLiteDatabase, id: string, ours: string, theirs: unknown): Promise<boolean> {
+  if (typeof theirs !== 'string' || theirs === ours) return false;
+  if (ours > theirs) {
+    await db.runAsync('UPDATE recurring SET next_on = ?, dirty = 1 WHERE id = ?', ours, id);
+    return false;
+  }
+  await db.runAsync('UPDATE recurring SET next_on = ? WHERE id = ?', theirs, id);
+  return true;
+}
+
 async function applyRecord(db: SQLiteDatabase, r: RemoteRecord, images: string[]): Promise<boolean> {
   const t = TABLES[r.kind];
   if (!t) return false;
   if (r.kind === 'setting' && DEVICE_SETTINGS.includes(r.id as never)) return false;
   const local = await db.getFirstAsync<{ updated_at: string; dirty: number }>(`SELECT updated_at, dirty FROM ${t.name} WHERE ${t.key} = ?`, r.id);
+  const booked = r.kind === 'recurring' ? await db.getFirstAsync<{ next_on: string }>('SELECT next_on FROM recurring WHERE id = ?', r.id) : null;
   const pending = !!(await db.getFirstAsync('SELECT 1 FROM sync_deletes WHERE kind = ? AND id = ?', r.kind, r.id));
   const remoteAt = normalizeTime(r.updated_at);
   // A deletion stamped the same moment as the row it deletes still deletes it. So does a deletion of a
@@ -135,7 +150,7 @@ async function applyRecord(db: SQLiteDatabase, r: RemoteRecord, images: string[]
   if (local && normalizeTime(local.updated_at) === remoteAt) {
     // Our own change coming back: it's on the server now.
     if (local.dirty) await db.runAsync(`UPDATE ${t.name} SET dirty = 0 WHERE ${t.key} = ? AND updated_at = ?`, r.id, local.updated_at);
-    return false;
+    return booked ? keepLaterNextOn(db, r.id, booked.next_on, r.data?.next_on) : false;
   }
   if (!shouldApply(remoteAt, local, pending)) return false;
 
@@ -160,6 +175,7 @@ async function applyRecord(db: SQLiteDatabase, r: RemoteRecord, images: string[]
     ...values,
     remoteAt,
   );
+  if (booked) await keepLaterNextOn(db, r.id, booked.next_on, data.next_on);
   return true;
 }
 
