@@ -39,6 +39,7 @@ import { addDays, dayHeading, endOfMonth, formatDay, ordinal, parseISODate, star
 import { checkinDue, movesBetween } from '@/lib/goal';
 import { formatFigure, formatMoney } from '@/lib/money';
 import { usePro, useRequirePro } from '@/lib/pro';
+import { startParams } from '@/lib/tracker-start';
 import { colors, motion, useWide } from '@/theme/tokens';
 
 const PERIODS: { value: Period; label: string }[] = [
@@ -367,13 +368,13 @@ function StartHere({ index, recurring, scanned }: { index: string; recurring: Re
       done: recurring.some((r) => r.type === 'income'),
       title: 'Set your paycheck to repeat',
       sub: 'Xpense adds it on payday for you',
-      go: () => router.navigate({ pathname: '/tracker', params: { type: 'income' } }),
+      go: () => router.navigate({ pathname: '/tracker', params: startParams('income') }),
     },
     {
       done: recurring.some((r) => r.type === 'expense'),
       title: 'Add rent and bills that repeat',
       sub: 'They stay out of what’s safe to spend',
-      go: () => router.navigate('/tracker'),
+      go: () => router.navigate({ pathname: '/tracker', params: startParams('expense') }),
     },
     ...(AI_FEATURES
       ? [
