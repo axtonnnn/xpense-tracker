@@ -34,6 +34,7 @@ import { guessFromMerchant, type Picked } from '@/lib/guess';
 import { currencySymbol, formatFigure, formatMoney, parseAmount } from '@/lib/money';
 import { usePro, useRequirePro } from '@/lib/pro';
 import { CADENCE_LABEL, type Cadence } from '@/lib/recurring';
+import { startFrom } from '@/lib/tracker-start';
 import { colors, useWide } from '@/theme/tokens';
 
 type Repeat = 'none' | Cadence;
@@ -49,7 +50,7 @@ export default function Tracker() {
   const toast = useToast();
   const settings = useSettings();
   const wide = useWide();
-  const params = useLocalSearchParams<{ type?: string }>();
+  const params = useLocalSearchParams<{ type?: string; tap?: string }>();
   const { isPro } = usePro();
   const requirePro = useRequirePro();
   const { data: recurring } = useLiveQuery(listRecurring, []);
@@ -87,15 +88,15 @@ export default function Tracker() {
     setError(null);
   };
 
-  // "Set your paycheck to repeat" on the dashboard opens this on Income, set to weekly.
-  const [seenType, setSeenType] = useState<string | undefined>(undefined);
-  if (params.type !== seenType) {
-    setSeenType(params.type);
-    if (params.type === 'income') {
-      setType('income');
-      setCategory('salary');
-      setRepeat('weekly');
-    }
+  // The dashboard's "Start here" steps open this ready for a paycheck, or for rent and bills.
+  const [handledStart, setHandledStart] = useState<string | null>(null);
+  const asked = startFrom(params, handledStart);
+  if (asked) {
+    setHandledStart(asked.key);
+    switchType(asked.start.type);
+    setCategory(asked.start.category);
+    setNecessity(asked.start.necessity);
+    setRepeat(asked.start.repeat);
   }
 
   const onMerchant = (text: string) => {
