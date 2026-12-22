@@ -9,7 +9,7 @@ import { Appear, GrowX, useEntrance } from '@/components/motion';
 import { CountUp, DayHeader, HeroAmount, MonthBar, SafeHeader, Stat, TxRow } from '@/components/money-ui';
 import { ProgressChart, type ChartBucket } from '@/components/ProgressChart';
 import { AppText, Avatar, Button, PageTitle, Rule, Screen, SectionHeader, TextLink, TextTabs } from '@/components/ui';
-import { depositsBetween, useActiveGoal } from '@/db/goals';
+import { depositsBetween, pendingCheckin, useActiveGoal } from '@/db/goals';
 import { useLiveQuery } from '@/db/live';
 import { listRecurring, type Recurring } from '@/db/recurring';
 import { useSettings, type Settings } from '@/db/settings';
@@ -36,7 +36,7 @@ import {
 import { categoryInfo } from '@/lib/categories';
 import { AI_FEATURES, FREE_TRIAL_SCANS, PAYMENTS } from '@/lib/config';
 import { addDays, dayHeading, endOfMonth, formatDay, ordinal, parseISODate, startOfMonth, today } from '@/lib/dates';
-import { checkinDue, movesBetween } from '@/lib/goal';
+import { movesBetween } from '@/lib/goal';
 import { formatFigure, formatMoney } from '@/lib/money';
 import { usePro, useRequirePro } from '@/lib/pro';
 import { colors, motion, useWide } from '@/theme/tokens';
@@ -97,8 +97,9 @@ export default function Dashboard() {
   const { data: recurring } = useLiveQuery(listRecurring, []);
   const { data: monthDeposits } = useLiveQuery((db) => depositsBetween(db, monthStart, monthEnd), [monthStart, monthEnd]);
   const { data: scans } = useLiveQuery((db) => listRecentScans(db, 1), []);
+  const { data: dueCheckin } = useLiveQuery((db) => pendingCheckin(db, t), [t]);
 
-  if (!txs || !settings || !recurring || goal === undefined || !monthDeposits) return <Screen>{null}</Screen>;
+  if (!txs || !settings || !recurring || goal === undefined || !monthDeposits || dueCheckin === undefined) return <Screen>{null}</Screen>;
 
   const currency = settings.currency;
   const safe = safeToSpend({
@@ -112,10 +113,7 @@ export default function Dashboard() {
   const isNew = txs.length === 0;
   const name = settings.name || user.name || '';
   const long = period === '6m' || period === '1y';
-  const checkin =
-    goal && !long
-      ? checkinDue({ today: t, startedOn: goal.goal.started_on, setAside: settings.savingsGoalCents, deposits: goal.deposits, answered: settings.goalCheckin })
-      : null;
+  const checkin = goal && !long ? dueCheckin : null;
 
   const choosePeriod = (p: Period) => {
     if (PRO_PERIODS.includes(p) && !requirePro('long_range_charts')) return;

@@ -1,7 +1,7 @@
 // The new-month check-in ("Did October's $300 go into savings?"): answering it must add the money once.
 import { describe, expect, it, jest } from '@jest/globals';
 
-import { answerCheckin, createGoal, listDeposits } from '../goals';
+import { addDeposit, answerCheckin, createGoal, finishGoal, listDeposits, pendingCheckin } from '../goals';
 import { migrate } from '../migrate';
 import { getSettings, setSettings } from '../settings';
 import { syncOnce, type Remote, type RemoteRecord } from '../sync';
@@ -92,5 +92,43 @@ describe('answering the savings check-in', () => {
 
     expect(savedTotal(await listDeposits(phone, goalId))).toBe(30000);
     expect(savedTotal(await listDeposits(ipad, goalId))).toBe(30000);
+  });
+});
+
+describe('the dashboard’s new-month check-in', () => {
+  // Saving $300 a month. On 10 December the set-aside goes in, the laptop is paid for, and a new goal starts.
+  async function boughtAndStartedAgain() {
+    const db = await device();
+    await setSettings(db, { savings_goal_cents: 30000 });
+    const laptop = await createGoal(db, { name: 'A laptop', targetCents: 120000, startedOn: '2026-09-01', alreadySavedCents: 90000 });
+    await addDeposit(db, { goalId: laptop, amountCents: 30000, occurredOn: '2026-12-10' });
+    await finishGoal(db, laptop, 'bought', '2026-12-10');
+    const bike = await createGoal(db, { name: 'A bike', targetCents: 60000, startedOn: '2026-12-10' });
+    return { db, laptop, bike };
+  }
+
+  it('doesn’t ask for a month whose set-aside went into a goal that has since finished', async () => {
+    const { db } = await boughtAndStartedAgain();
+    expect(await pendingCheckin(db, '2027-01-04')).toBeNull();
+  });
+
+  it('asks for what is still missing, counting every goal’s deposits that month', async () => {
+    const db = await device();
+    await setSettings(db, { savings_goal_cents: 30000 });
+    const laptop = await createGoal(db, { name: 'A laptop', targetCents: 120000, startedOn: '2026-09-01' });
+    await addDeposit(db, { goalId: laptop, amountCents: 10000, occurredOn: '2026-12-03' });
+    await finishGoal(db, laptop, 'stopped', '2026-12-10');
+    await createGoal(db, { name: 'A bike', targetCents: 60000, startedOn: '2026-12-10' });
+    expect(await pendingCheckin(db, '2027-01-04')).toEqual({ month: '2026-12-01', amount: 20000, partial: true });
+  });
+
+  it('still asks when nothing went in, and not once answered or with no goal', async () => {
+    const db = await device();
+    await setSettings(db, { savings_goal_cents: 30000 });
+    expect(await pendingCheckin(db, '2027-01-04')).toBeNull();
+    await createGoal(db, { name: 'A bike', targetCents: 60000, startedOn: '2026-12-10' });
+    expect(await pendingCheckin(db, '2027-01-04')).toEqual({ month: '2026-12-01', amount: 30000, partial: false });
+    await setSettings(db, { goal_checkin: '2026-12' });
+    expect(await pendingCheckin(db, '2027-01-04')).toBeNull();
   });
 });
