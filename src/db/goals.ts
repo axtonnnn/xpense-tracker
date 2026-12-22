@@ -5,8 +5,9 @@ import { recordDeletions } from './changes';
 import { newId, nowISO } from './ids';
 import { notifyChange, useLiveQuery } from './live';
 import { inTransaction } from './tx';
-import { endOfMonth } from '@/lib/dates';
-import { savedTotal, type DepositKind, type GoalStatus } from '@/lib/goal';
+import { getSettings } from './settings';
+import { addMonths, endOfMonth, startOfMonth } from '@/lib/dates';
+import { checkinDue, savedTotal, type Checkin, type DepositKind, type GoalStatus } from '@/lib/goal';
 
 export type Goal = {
   id: string;
@@ -200,6 +201,25 @@ export async function deleteDeposit(db: SQLiteDatabase, id: string): Promise<voi
     await recordDeletions(db, 'goal_deposit', [id]);
   });
   notifyChange();
+}
+
+/**
+ * The new-month check-in for the active goal ("Did December's $300 go into savings?"), or null when there's
+ * nothing to ask. What went in last month counts whatever goal it went into, the way that month's budget
+ * counted it: a set-aside added to a goal that was then bought or stopped doesn't need adding again.
+ */
+export async function pendingCheckin(db: SQLiteDatabase, today: string): Promise<Checkin | null> {
+  const goal = await getActiveGoal(db);
+  if (!goal) return null;
+  const settings = await getSettings(db);
+  const month = addMonths(startOfMonth(today), -1);
+  return checkinDue({
+    today,
+    startedOn: goal.started_on,
+    setAside: settings.savingsGoalCents,
+    deposits: await depositsBetween(db, month, endOfMonth(month)),
+    answered: settings.goalCheckin,
+  });
 }
 
 export type GoalState = { goal: Goal; deposits: GoalDeposit[]; saved: number };
