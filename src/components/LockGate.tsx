@@ -1,5 +1,5 @@
 import * as LocalAuthentication from 'expo-local-authentication';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { LogoMark } from './brand';
 import { timing } from './motion';
 import { AppText, Button } from './ui';
 import { useSettings } from '@/db/settings';
+import { lockedAfterSetting } from '@/lib/app-lock';
 import { colors, motion } from '@/theme/tokens';
 
 /** "Face ID", "Touch ID", "fingerprint" or "passcode", for the unlock button. */
@@ -38,6 +39,21 @@ export function LockGate({ children }: { children: ReactNode }) {
   const busy = useRef(false);
   const unlockName = useUnlockName();
   const fade = useSharedValue(1);
+
+  // The lock setting as last seen. Turning it on in Settings has just asked for Face ID, so the app
+  // stays open rather than covering the screen and asking again; opening the app with it on still locks.
+  const [seenEnabled, setSeenEnabled] = useState<boolean | undefined>(undefined);
+  if (settings && seenEnabled !== enabled) {
+    setSeenEnabled(enabled);
+    if (!lockedAfterSetting(seenEnabled, enabled, locked)) {
+      setLocked(false);
+      setShown(false);
+    }
+  }
+  // Before the effect below runs, so it doesn't prompt for an app that is already open.
+  useLayoutEffect(() => {
+    lockedRef.current = locked;
+  }, [locked]);
 
   const setLock = useCallback(
     (value: boolean) => {
