@@ -22,6 +22,7 @@ import { endOfMonth, parseISODate, startOfMonth, today } from '@/lib/dates';
 import { movesBetween } from '@/lib/goal';
 import { centsToInput, formatFigure, formatMoney, fromCents, parseAmount } from '@/lib/money';
 import { useRequirePro } from '@/lib/pro';
+import { workTimeShort } from '@/lib/work-time';
 import { colors } from '@/theme/tokens';
 
 const VERDICT = { go: 'Go for it', wait: 'Sleep on it', skip: 'Probably skip' } as const;
@@ -167,7 +168,7 @@ export default function BuyCheck() {
 
           <Appear delay={80} style={styles.stats}>
             {hours !== null && (
-              <Figure value={<>{hours < 10 ? hours.toFixed(1) : Math.round(hours)} h</>} label={<>of your work</>} />
+              <Figure value={<>{workTimeShort(hours)}</>} label={<>of your work</>} />
             )}
             {share !== null && (
               <Figure value={<>{share}%</>} label={<>of what’s safe to spend</>} />
