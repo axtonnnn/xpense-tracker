@@ -34,6 +34,7 @@ import { guessFromMerchant, type Picked } from '@/lib/guess';
 import { currencySymbol, formatFigure, formatMoney, parseAmount } from '@/lib/money';
 import { usePro, useRequirePro } from '@/lib/pro';
 import { CADENCE_LABEL, type Cadence } from '@/lib/recurring';
+import { workTimeSentence } from '@/lib/work-time';
 import { colors, useWide } from '@/theme/tokens';
 
 type Repeat = 'none' | Cadence;
@@ -195,7 +196,7 @@ export default function Tracker() {
       />
       <AppText variant="caption" muted style={{ marginTop: 8, minHeight: 18 }}>
         {hours !== null
-          ? `About ${hours < 10 ? hours.toFixed(1) : Math.round(hours)} hours of your work.`
+          ? workTimeSentence(hours)
           : type === 'expense'
             ? 'How much did you spend?'
             : 'How much came in?'}
