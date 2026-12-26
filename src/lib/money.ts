@@ -77,14 +77,21 @@ export function currencySymbol(currency: string): string {
   return formatMoney(0, currency, { compact: true }).replace(/[\d\s.,]/g, '') || currency;
 }
 
-/** Short axis labels: $1.2k, $950. */
+/** "1.2", "12", "120": one decimal below 10, whole numbers from there, no trailing ".0". */
+function shortNumber(n: number): string {
+  return Math.abs(n) >= 10 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/, '');
+}
+
+/** Short axis labels: $950, $1.2k, $12k, ₦1.5M. */
 export function formatAxis(cents: number, currency: string): string {
   const major = cents / 100;
-  if (Math.abs(major) >= 1000) {
-    const k = major / 1000;
-    return `${currencySymbol(currency)}${k >= 10 ? Math.round(k) : k.toFixed(1).replace(/\.0$/, '')}k`;
-  }
-  return formatMoney(cents, currency, { compact: true });
+  const abs = Math.abs(major);
+  if (abs < 999.5) return formatMoney(cents, currency, { compact: true });
+  // Each step starts where the one below would round up to "1,000": $999.60 is "$1k", not "$1,000", and
+  // from a million it counts in millions ("₦1.5M", not "₦1500k"); 999,500 would round to "1000k",
+  // so it reads as "1M".
+  if (abs >= 999_500) return `${currencySymbol(currency)}${shortNumber(major / 1_000_000)}M`;
+  return `${currencySymbol(currency)}${shortNumber(major / 1000)}k`;
 }
 
 /** Cents → editable string like "12.50" (no currency symbol). */
