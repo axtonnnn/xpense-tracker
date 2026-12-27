@@ -152,6 +152,41 @@ describe('safeToSpend', () => {
     expect(s.amount).toBe(400000 - 100000);
   });
 
+  it('still counts a bill due today that the app has not booked yet', () => {
+    // The app stayed open past midnight into the 28th: rent is due today but isn't an entry yet.
+    const s = safeToSpend({ today: '2026-10-28', txs: [inc('2026-10-01', 300000)], expectedIncomeCents: 0, savingsGoalCents: 0, recurring: [rent] });
+    expect(s.upcomingBills).toBe(100000);
+    expect(s.amount).toBe(300000 - 100000);
+  });
+
+  it('counts a bill from earlier this month that is still waiting to be booked, once', () => {
+    // Last booked Sep 28; the weekly bill's Oct 5 date is still unbooked on Oct 6.
+    const gym = { ...rent, id: 'g', amount_cents: 1000, cadence: 'weekly' as const, anchor_on: '2026-09-28', next_on: '2026-10-05' };
+    const s = safeToSpend({ today: '2026-10-06', txs: [inc('2026-10-01', 300000)], expectedIncomeCents: 0, savingsGoalCents: 0, recurring: [gym] });
+    // Oct 5, 12, 19 and 26.
+    expect(s.upcomingBills).toBe(4000);
+  });
+
+  it('does not count a bill already booked today a second time', () => {
+    // Booking moved the rule on to next month and added the entry.
+    const booked = { ...rent, next_on: '2026-11-28' };
+    const s = safeToSpend({
+      today: '2026-10-28',
+      txs: [inc('2026-10-01', 300000), exp('2026-10-28', 100000, 0, 'housing')],
+      expectedIncomeCents: 0,
+      savingsGoalCents: 0,
+      recurring: [booked],
+    });
+    expect(s.upcomingBills).toBe(0);
+    expect(s.amount).toBe(300000 - 100000);
+  });
+
+  it('counts a paycheck due today that has not been booked yet', () => {
+    const pay = { ...rent, id: 'p', type: 'income' as const, amount_cents: 200000, anchor_on: '2026-10-15', next_on: '2026-10-15' };
+    const s = safeToSpend({ today: '2026-10-15', txs: [], expectedIncomeCents: 0, savingsGoalCents: 0, recurring: [pay] });
+    expect(s.income).toBe(200000);
+  });
+
   it('asks for income when none is known', () => {
     expect(safeToSpend({ today: '2026-10-23', txs: [], expectedIncomeCents: 0, savingsGoalCents: 0, recurring: [] }).status).toBe('unset');
   });
