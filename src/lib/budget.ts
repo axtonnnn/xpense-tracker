@@ -171,8 +171,12 @@ export function safeToSpend(input: {
   const t = totals(input.txs, start, end);
   let upcomingBills = 0;
   let upcomingIncome = 0;
+  // A rule's next date is always one that hasn't been booked yet (booking moves it on), so every date
+  // from there to the end of the month is still to come: also one due today, or one from earlier this
+  // month, while the app hasn't booked it yet (open past midnight, or before the booking on launch).
+  const beforeMonth = addDays(start, -1);
   for (const r of input.recurring) {
-    const due = upcomingOccurrences(r, input.today, end).length * r.amount_cents;
+    const due = upcomingOccurrences(r, beforeMonth, end).length * r.amount_cents;
     if (r.type === 'expense') upcomingBills += due;
     else upcomingIncome += due;
   }
