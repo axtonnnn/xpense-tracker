@@ -1,6 +1,7 @@
 // Checks the copy in docs/app-store/listing.md against App Store Connect's length limits.
 //
 //   npm run store:check
+import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
