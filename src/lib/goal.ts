@@ -49,6 +49,19 @@ export function extraFor(depositedThisMonth: number, amount: number, setAside: n
   return after - before;
 }
 
+/**
+ * How a goal's name reads inside a sentence: "A laptop" → { saving: "a laptop", fund: "laptop fund" }.
+ * Only a plain capitalised first word is lowered (the capital a name field adds), so "iPhone 17",
+ * "PS5" and "MacBook Air" keep theirs.
+ */
+export function goalWords(name: string): { saving: string; fund: string } {
+  const clean = name.trim();
+  const first = clean.split(/\s+/)[0] ?? '';
+  const lower = /^[A-Z][a-z]*$/.test(first) ? clean.charAt(0).toLowerCase() + clean.slice(1) : clean;
+  const bare = lower.replace(/^(a|an|the|my)\s+/i, '');
+  return { saving: lower, fund: bare.split(/\s+/).length <= 2 ? `${bare} fund` : 'savings' };
+}
+
 /** 0–1 of the way there. */
 export function progress(saved: number, target: number): number {
   if (target <= 0) return saved > 0 ? 1 : 0;

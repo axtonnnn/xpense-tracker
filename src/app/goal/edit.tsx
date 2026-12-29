@@ -10,7 +10,7 @@ import { AppText, Button, Field, haptic, Notice, Screen, TextLink, TopBar } from
 import { createGoal, deleteGoal, updateGoal, useActiveGoal } from '@/db/goals';
 import { setSettings, useSettings } from '@/db/settings';
 import { endOfMonth, startOfMonth, today } from '@/lib/dates';
-import { arrivalMonth, monthName, movesBetween } from '@/lib/goal';
+import { arrivalMonth, goalWords, monthName, movesBetween } from '@/lib/goal';
 import { centsToInput, currencySymbol, formatMoney, parseAmount, parseOptionalAmount } from '@/lib/money';
 import { colors } from '@/theme/tokens';
 
@@ -73,7 +73,7 @@ function GoalForm({
       if (state) await updateGoal(db, state.goal.id, { name, targetCents: target });
       else await createGoal(db, { name, targetCents: target, startedOn: t, alreadySavedCents: start });
       await setSettings(db, { savings_goal_cents: per, saving_for: name.trim().slice(0, 60) });
-      toast({ message: state ? 'Goal saved' : `Saving for ${name.trim().toLowerCase()}` });
+      toast({ message: state ? 'Goal saved' : `Saving for ${goalWords(name).saving}` });
       router.back();
     } finally {
       setSaving(false);
