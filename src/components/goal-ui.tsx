@@ -13,18 +13,12 @@ import { AmountField, AppText, Button, Chip, Field, haptic, SectionHeader, TextL
 import { addDeposit, answerCheckin, deleteDeposit, type Goal, type GoalState } from '@/db/goals';
 import { setSettings } from '@/db/settings';
 import { endOfMonth, parseISODate, startOfMonth, today } from '@/lib/dates';
-import { arrivalMonth, extraFor, goalPercent, movesBetween, monthName, shownSaved, type Checkin } from '@/lib/goal';
+import { arrivalMonth, extraFor, goalPercent, goalWords, movesBetween, monthName, shownSaved, type Checkin } from '@/lib/goal';
 import { currencySymbol, formatMoney, parseAmount } from '@/lib/money';
 import { colors, useWide } from '@/theme/tokens';
 
-/** "A laptop" → { saving: "a laptop", fund: "laptop fund" }; "iPhone 17" keeps its capitals. */
-export function goalWords(name: string): { saving: string; fund: string } {
-  const clean = name.trim();
-  const first = clean.split(/\s+/)[0] ?? '';
-  const lower = /^[A-Z][a-z]*$/.test(first) ? clean.charAt(0).toLowerCase() + clean.slice(1) : clean;
-  const bare = lower.replace(/^(a|an|the|my)\s+/i, '');
-  return { saving: lower, fund: bare.split(/\s+/).length <= 2 ? `${bare} fund` : 'savings' };
-}
+// Kept here too for the screens that already import it from this file.
+export { goalWords };
 
 function monthOf(iso: string): string {
   return parseISODate(iso).toLocaleDateString(undefined, { month: 'long' });

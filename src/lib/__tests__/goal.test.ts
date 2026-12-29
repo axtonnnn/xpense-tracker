@@ -6,6 +6,7 @@ import {
   checkinDue,
   extraFor,
   goalPercent,
+  goalWords,
   monthsBetween,
   movesBetween,
   progress,
@@ -144,5 +145,23 @@ describe('how close the goal looks', () => {
     // Whole amounts are shown as they are.
     expect(shownSaved(4_000, 10_000)).toBe(4_000);
     expect(shownLeft(4_000, 10_000)).toBe(6_000);
+  });
+});
+
+describe('goalWords', () => {
+  it('lowers only the capital a name field adds', () => {
+    expect(goalWords('A laptop')).toEqual({ saving: 'a laptop', fund: 'laptop fund' });
+    expect(goalWords('Holiday')).toEqual({ saving: 'holiday', fund: 'holiday fund' });
+  });
+
+  it('keeps the capitals of names like iPhone, PS5 and MacBook', () => {
+    expect(goalWords('iPhone 17').saving).toBe('iPhone 17');
+    expect(goalWords('PS5').saving).toBe('PS5');
+    expect(goalWords('MacBook Air').saving).toBe('MacBook Air');
+  });
+
+  it('trims spaces and says "savings" for a long name', () => {
+    expect(goalWords('  My new car  ')).toEqual({ saving: 'my new car', fund: 'new car fund' });
+    expect(goalWords('A trip to see my family').fund).toBe('savings');
   });
 });
