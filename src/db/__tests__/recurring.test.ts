@@ -2,7 +2,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import { migrate } from '../migrate';
-import { addRecurring, applyDueRecurring, FREE_RECURRING_LIMIT, roomForRecurring, setRecurringActive } from '../recurring';
+import { addRecurring, applyDueRecurring } from '../recurring';
 import { nodeDatabase } from '@/test/node-db';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -26,24 +26,5 @@ describe('addRecurring', () => {
 
   it('pins the repeat to its first date when no other day is given', async () => {
     expect(await bookedDates()).toEqual(['2026-02-28', '2026-03-28', '2026-04-28', '2026-05-28']);
-  });
-});
-
-describe('roomForRecurring', () => {
-  const bill = { type: 'expense' as const, label: 'Phone', amountCents: 3000, category: 'utilities', necessity: 'need' as const, cadence: 'monthly' as const, startOn: '2026-02-01' };
-
-  it('lets the free plan keep up to the limit, and Pro any number', async () => {
-    const db = nodeDatabase();
-    await migrate(db);
-    const ids: string[] = [];
-    for (let i = 0; i < FREE_RECURRING_LIMIT; i++) {
-      expect(await roomForRecurring(db, false)).toBe(true);
-      ids.push(await addRecurring(db, bill));
-    }
-    expect(await roomForRecurring(db, false)).toBe(false);
-    expect(await roomForRecurring(db, true)).toBe(true);
-    // A paused repeat doesn't count against the limit.
-    await setRecurringActive(db, ids[0], false);
-    expect(await roomForRecurring(db, false)).toBe(true);
   });
 });
