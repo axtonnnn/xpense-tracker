@@ -14,7 +14,7 @@ import { ReceiptPicture, Viewfinder } from '@/components/pictures';
 import { useToast } from '@/components/Toast';
 import { AppText, Button, EmptyState, haptic, IconButton, Notice, Screen, Switch, TextLink, TopBar } from '@/components/ui';
 import { newId } from '@/db/ids';
-import { addRecurring, applyDueRecurring } from '@/db/recurring';
+import { addRecurring, applyDueRecurring, FREE_RECURRING_LIMIT, roomForRecurring } from '@/db/recurring';
 import { useSettings } from '@/db/settings';
 import { saveScannedReceipt } from '@/db/transactions';
 import { categoryInfo } from '@/lib/categories';
@@ -22,6 +22,7 @@ import { addMonths, isValidISODate, today } from '@/lib/dates';
 import { persistReceiptImage } from '@/lib/files';
 import { centsToInput, currencySymbol, formatFigure, formatMoney, parseAmount } from '@/lib/money';
 import { draftWarnings, itemsTotal, splitTotal, WARNING_TEXT, type DraftItem, type ReceiptDraft } from '@/lib/receipt';
+import { usePro, useRequirePro } from '@/lib/pro';
 import { maybeAskForReview } from '@/lib/review';
 import { clearPendingScan, takePendingScan } from '@/lib/scan';
 import { colors, fonts } from '@/theme/tokens';
@@ -34,6 +35,8 @@ export default function ScanReview() {
   const db = useSQLiteContext();
   const toast = useToast();
   const settings = useSettings();
+  const { isPro } = usePro();
+  const requirePro = useRequirePro();
   const entrance = useEntrance(16);
   const [draft, setDraft] = useState<ReceiptDraft | null>(pending?.draft ?? null);
   const [totalText, setTotalText] = useState(pending ? centsToInput(pending.draft.totalCents) : '');
@@ -74,10 +77,18 @@ export default function ScanReview() {
     if (!isValidISODate(draft.date)) return setError('Pick a valid date.');
     setSaving(true);
     try {
+      const repeat = makeRecurring && draft.docType === 'bill';
+      // The same limit as adding a repeat in the Tracker: checked before anything is saved, so the bill is
+      // never saved without the repeat that was asked for.
+      if (repeat && !(await roomForRecurring(db, isPro))) {
+        setError(`The free plan includes ${FREE_RECURRING_LIMIT} repeating items. Turn off “Repeat this bill every month” to save this bill once.`);
+        requirePro('unlimited_recurring');
+        return;
+      }
       const final = { ...draft, totalCents };
       const imageUri = persistReceiptImage(pending.imageUri, newId());
       await saveScannedReceipt(db, final, imageUri, pending.raw);
-      if (makeRecurring && draft.docType === 'bill') {
+      if (repeat) {
         await addRecurring(db, {
           type: 'expense',
           label: draft.merchant || 'Bill',

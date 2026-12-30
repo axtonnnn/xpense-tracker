@@ -28,6 +28,11 @@ export async function countActiveRecurring(db: SQLiteDatabase): Promise<number> 
   return row?.n ?? 0;
 }
 
+/** Whether one more active repeat fits the plan: any number on Pro, up to FREE_RECURRING_LIMIT on the free plan. */
+export async function roomForRecurring(db: SQLiteDatabase, isPro: boolean): Promise<boolean> {
+  return isPro || (await countActiveRecurring(db)) < FREE_RECURRING_LIMIT;
+}
+
 export async function addRecurring(
   db: SQLiteDatabase,
   r: {
