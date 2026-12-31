@@ -33,22 +33,12 @@ function AIMode() {
   const { isPro } = usePro();
   const requirePro = useRequirePro();
   const { data: scans } = useLiveQuery((d) => listRecentScans(d, 5), []);
-  const scan = useScanFlow(settings?.currency ?? 'USD');
   const entrance = useEntrance();
 
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [item, setItem] = useState('');
   const [price, setPrice] = useState('');
-
-  if (!settings) return <Screen>{null}</Screen>;
-  const trialLeft = settings.trialRemaining ?? FREE_TRIAL_SCANS;
-  const monthName = parseISODate(today()).toLocaleDateString(undefined, { month: 'long' });
-
-  const withConsent = (action: () => void) => {
-    if (settings.aiConsent) action();
-    else setPendingAction(() => action);
-  };
 
   const fail = (e: unknown, feature: string) => {
     haptic('warning');
@@ -60,6 +50,17 @@ function AIMode() {
     }
   };
 
+  const scan = useScanFlow(settings?.currency ?? 'USD', (e) => fail(e, 'ai_scan'));
+
+  if (!settings) return <Screen>{null}</Screen>;
+  const trialLeft = settings.trialRemaining ?? FREE_TRIAL_SCANS;
+  const monthName = parseISODate(today()).toLocaleDateString(undefined, { month: 'long' });
+
+  const withConsent = (action: () => void) => {
+    if (settings.aiConsent) action();
+    else setPendingAction(() => action);
+  };
+
   const startScan = (source: PickSource) => {
     setError(null);
     if (!isPro && trialLeft <= 0) {
@@ -67,7 +68,7 @@ function AIMode() {
       return;
     }
     withConsent(() => {
-      scan.start(source).catch((e) => fail(e, 'ai_scan'));
+      void scan.start(source);
     });
   };
 

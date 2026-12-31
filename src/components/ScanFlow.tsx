@@ -19,21 +19,25 @@ type Phase = { phase: 'reading' | 'failed'; source: PickSource; started: number 
 /** Errors that mean "the AI couldn't make sense of this photo", rather than "no connection". */
 const UNREADABLE = ['ai_declined', 'bad_response', 'ai_error'];
 
-export function useScanFlow(currency: string) {
+/**
+ * `onError` gets the problems the AI tab should show (camera off, offline, needs Pro), from the first try
+ * and from "Try again" alike.
+ */
+export function useScanFlow(currency: string, onError: (e: unknown) => void) {
   const db = useSQLiteContext();
   const [state, setState] = useState<Phase | null>(null);
   const cancelled = useRef(false);
 
-  /** Picks a photo and reads it. Throws for problems the AI tab should show (camera off, offline, needs Pro). */
-  const start = async (source: PickSource) => {
+  const read = async (source: PickSource) => {
     const asset = await pickImage(source);
     if (!asset) return;
     cancelled.current = false;
     setState({ phase: 'reading', source, started: Date.now() });
     try {
       const { id, trialRemaining } = await runScan(asset, { currency });
-      if (cancelled.current) return clearPendingScan(id);
+      // The server has counted the scan even if it was cancelled, so keep the count of free scans true.
       if (trialRemaining !== null) await setSettings(db, { trial_remaining: trialRemaining });
+      if (cancelled.current) return clearPendingScan(id);
       if (takePendingScan(id)?.result.is_financial_document === false) {
         clearPendingScan(id);
         haptic('warning');
@@ -55,6 +59,9 @@ export function useScanFlow(currency: string) {
     }
   };
 
+  /** Picks a photo and reads it; problems go to `onError`. */
+  const start = (source: PickSource) => read(source).catch(onError);
+
   const cancel = () => {
     cancelled.current = true;
     setState(null);
@@ -70,7 +77,7 @@ export function useScanFlow(currency: string) {
             const source = state.source;
             setState(null);
             // Let the screen close before the camera or the photo picker opens.
-            setTimeout(() => start(source).catch(() => undefined), 400);
+            setTimeout(() => start(source), 400);
           }}
           onType={() => {
             cancel();
